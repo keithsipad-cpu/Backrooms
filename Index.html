@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Backrooms: Dark Tag</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
 :root{color-scheme:dark;--bg:#0a0904;--fg:#efe6b8;--dim:#a39a6a;--red:#ff4a3a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -18,7 +18,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #bar i{display:block;height:100%;background:var(--fg);width:100%}
 #vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(transparent 40%,#f00 130%);opacity:0}
 .btn{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);padding:14px 16px;border:1px solid var(--dim);border-radius:50%;background:#0007;color:var(--fg);font-size:12px}
-#bs{right:14px}#bf{right:84px}#bl,#bi{right:154px}#stat,#jump{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}#stat{image-rendering:pixelated;mix-blend-mode:screen}#bq{right:84px;bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}#toast{position:absolute;top:calc(env(safe-area-inset-top,0px) + 56px);left:0;right:0;text-align:center;color:#ffcc33;font-weight:700;text-shadow:0 1px 3px #000;pointer-events:none;opacity:0;transition:opacity .4s}#ex{position:absolute;top:calc(env(safe-area-inset-top,0px) + 34px);left:12px;color:var(--dim);font-size:12px;pointer-events:none;text-shadow:0 1px 3px #000}#bh{right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}#bat{position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);width:90px;height:8px;background:#0008;border:1px solid var(--dim)}#bat i{display:block;height:100%;background:#9fe8ff;width:100%}
+#bs{right:14px}#bf{right:84px}#bl,#bi{right:154px}input{font-size:16px!important}#stat,#jump{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}#stat{image-rendering:pixelated;mix-blend-mode:screen}#bq{right:84px;bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}#toast{position:absolute;top:calc(env(safe-area-inset-top,0px) + 56px);left:0;right:0;text-align:center;color:#ffcc33;font-weight:700;text-shadow:0 1px 3px #000;pointer-events:none;opacity:0;transition:opacity .4s}#ex{position:absolute;top:calc(env(safe-area-inset-top,0px) + 34px);left:12px;color:var(--dim);font-size:12px;pointer-events:none;text-shadow:0 1px 3px #000}#bh{right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}#bat{position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);width:90px;height:8px;background:#0008;border:1px solid var(--dim)}#bat i{display:block;height:100%;background:#9fe8ff;width:100%}
 #start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#0a0904f0;text-align:center;padding:20px}
 #start h1{margin:0;font-size:26px;letter-spacing:2px}
 #start button{font:inherit;padding:12px 28px;border:1px solid var(--fg);background:none;color:var(--fg);border-radius:6px}
@@ -33,26 +33,36 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <div id="start"><h1>THE BACKROOMS</h1><p>One of you is the monster. Everyone else survives as long as they can. Grab almond water for bonus time and stamina. Watch for lights out.</p><p>WASD move, drag to look, Shift sprint, F light, 1-3 shout, E hide, Q drink almond water, M mute, Space lunge (monster only). Find the green exit for +60s. Your flashlight battery drains, so grab almond water. On phones: left thumb moves, right thumb looks.</p><button id="go">Play with friends</button><p>Play online with a room code. One person hosts, friends join:</p><div><button onclick="hostRoom()">Host room</button> <input id="mj" placeholder="Code" maxlength="4" autocomplete="off" style="padding:8px;background:#1a1810;border:1px solid var(--dim);color:var(--fg);border-radius:6px;font:inherit;width:80px;text-transform:uppercase"> <button onclick="joinRoom(document.getElementById('mj').value)">Join</button></div><p id="mst"></p><p>Or practice alone against an AI monster:</p><div><button class="dz" data-d="0">Easy</button> <button class="dz" data-d="1">Normal</button> <button class="dz" data-d="2">Nightmare</button></div><div><input id="tgi" placeholder="Tag code" autocomplete="off" style="padding:8px;background:#1a1810;border:1px solid var(--dim);color:var(--fg);border-radius:6px;font:inherit;width:130px"> <button id="tgb">Apply</button></div><p id="tgs"></p></div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>(function(){
- let peer=null,hostConn=null,conns=[],isHost=false,myId='me',state={},cbs=[];
+ let peer=null,hostConn=null,conns=[],isHost=false,myId='me',state={},cbs=[],timers={},wantJoin='',tries=0,joined=false,ticking=false;
  const merge=(id,p)=>{const s=state[id]=state[id]||{};for(const k in p){if(p[k]===null)delete s[k];else s[k]=p[k]}};
  const emit=()=>{const peers=Object.keys(state).map(id=>({peer:id,isMe:id===myId,sameTab:id===myId,kind:'viewer',presence:state[id]}));cbs.forEach(f=>f({peers}))};
  const room={onPeers(f){cbs.push(f);emit()},presence(p){merge(myId,p);if(!isHost&&hostConn&&hostConn.open)hostConn.send({t:'p',p});emit();return Promise.resolve()}};
  window.claude={use:async()=>room};
  const st=t=>{const e=document.getElementById('mst');if(e)e.textContent=t};
  function setId(id){if(state[myId]){state[id]=state[myId];delete state[myId]}myId=id}
- window.hostRoom=function(){if(peer)return;const code=Math.random().toString(36).slice(2,6).toUpperCase();
-  peer=new Peer('bkrm-'+code);
-  peer.on('open',id=>{isHost=true;setId(id);st('Room code: '+code+'. Friends tap Join and enter it. Then tap Play with friends.');
-   setInterval(()=>{conns.forEach(c=>c.open&&c.send({t:'s',s:state}));emit()},70)});
-  peer.on('connection',c=>{conns.push(c);c.on('data',m=>{if(m&&m.t==='p'&&m.p&&typeof m.p==='object')merge(c.peer,m.p)});c.on('close',()=>{delete state[c.peer];conns=conns.filter(x=>x!==c)});c.on('error',()=>{})});
-  peer.on('error',e=>{st('Could not host: '+e.type+'. Tap Host room again.');try{peer.destroy()}catch(x){}peer=null})};
- window.joinRoom=function(code){code=String(code||'').trim().toUpperCase();if(!code||peer)return;st('Joining...');
+ function hostNew(){const code=Math.random().toString(36).slice(2,6).toUpperCase(),p=new Peer('bkrm-'+code);peer=p;
+  p.on('open',id=>{isHost=true;setId(id);st('Room code: '+code+'. Friends tap Join and enter it. Then tap Play with friends.');
+   if(!ticking){ticking=true;setInterval(()=>{conns.forEach(c=>c.open&&c.send({t:'s',s:state}));emit()},70)}});
+  p.on('connection',c=>{clearTimeout(timers[c.peer]);conns=conns.filter(x=>x.peer!==c.peer);conns.push(c);
+   c.on('data',m=>{if(m&&m.t==='p'&&m.p&&typeof m.p==='object')merge(c.peer,m.p)});
+   c.on('close',()=>{conns=conns.filter(x=>x!==c);timers[c.peer]=setTimeout(()=>{delete state[c.peer]},15000)});
+   c.on('error',()=>{})});
+  p.on('disconnected',()=>{try{p.reconnect()}catch(x){}});
+  p.on('error',e=>{if(e.type==='unavailable-id'){try{p.destroy()}catch(x){}peer=null;hostNew()}else st('Connection hiccup ('+e.type+'). Still hosting.')})}
+ window.hostRoom=function(){if(peer)return;hostNew()};
+ function link(){if(!wantJoin||!peer||peer.destroyed)return;if(hostConn&&hostConn.open)return;
+  const c=peer.connect('bkrm-'+wantJoin,{reliable:true});hostConn=c;
+  c.on('open',()=>{joined=true;tries=0;st('Joined room '+wantJoin+'. Tap Play with friends.');c.send({t:'p',p:Object.assign({},state[myId])})});
+  c.on('data',m=>{if(m&&m.t==='s'&&m.s&&typeof m.s==='object'){state=m.s;emit()}});
+  c.on('close',()=>{if(hostConn!==c)return;const mine=state[myId]||{};state={};state[myId]=mine;emit();retry()});
+  c.on('error',()=>{})}
+ function retry(){if(!wantJoin)return;tries++;if(tries>40){st('Could not reconnect to the room.');return}st('Reconnecting...');setTimeout(link,1500)}
+ window.joinRoom=function(code){code=String(code||'').trim().toUpperCase();if(!code||peer)return;wantJoin=code;joined=false;tries=0;st('Joining...');
   peer=new Peer();
-  peer.on('open',id=>{setId(id);hostConn=peer.connect('bkrm-'+code);
-   hostConn.on('open',()=>{st('Joined room '+code+'. Tap Play with friends.');hostConn.send({t:'p',p:state[myId]||{}})});
-   hostConn.on('data',m=>{if(m&&m.t==='s'&&m.s&&typeof m.s==='object'){state=m.s;emit()}});
-   hostConn.on('close',()=>{st('Room closed.');state={};state[myId]={};emit()})});
-  peer.on('error',e=>{st('Could not join: '+e.type);try{peer.destroy()}catch(x){}peer=null})};
+  peer.on('open',id=>{setId(id);link()});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(x){}});
+  peer.on('error',e=>{if(e.type==='peer-unavailable'){if(!joined){st('Room not found. Check the code and tap Join again.');wantJoin='';try{peer.destroy()}catch(x){}peer=null}else retry()}else st('Connection hiccup ('+e.type+').')});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)link()})};
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -311,7 +321,7 @@ function update(dt){
  if(me.flash&&started)me.bat=Math.max(0,me.bat-dt/70);
  const on=me.flash&&me.bat>0,dim=me.bat<.15?(Math.sin(tt*30)>0?1:.3):1;
  spot.intensity=on?(black?2.6:.8)*dim:0;pl.intensity=black?(on?.5:.08):.15;
- cam.position.set(me.x+(Math.random()-.5)*shake,1.6-(me.hd?.5:0)+(moving?Math.sin(tt*9)*.04:0)+(Math.random()-.5)*shake,me.z+(Math.random()-.5)*shake);{const fv=75-near*8-sc*14+(me.boost>0?4:0)+(keys.shift&&me.st>.02?4:0);if(Math.abs(cam.fov-fv)>.1){cam.fov=fv;cam.updateProjectionMatrix()}};cam.rotation.set(me.pitch,me.yaw,0,'YXZ');
+ cam.position.set(me.x+(Math.random()-.5)*shake,1.6-(me.hd?.5:0)+(moving?Math.sin(tt*9)*.04:0)+(Math.random()-.5)*shake,me.z+(Math.random()-.5)*shake);{const fv=75+(me.boost>0?4:0)+(keys.shift&&me.st>.02?4:0);if(Math.abs(cam.fov-fv)>.1){cam.fov=fv;cam.updateProjectionMatrix()}};cam.rotation.set(me.pitch,me.yaw,0,'YXZ');
  if(room&&!practice&&now-lastSend>50){lastSend=now;room.presence({x:Math.round(me.x*100)/100,z:Math.round(me.z*100)/100,yaw:Math.round(me.yaw*100)/100,n:me.n,c:me.c,it:me.it?1:0,s:Math.floor(me.score),hit:me.hit,hn:me.hn,say:me.say,sn:me.sn,hd:me.hd?1:0,ln:me.ln,tg:me.tg||null}).catch(()=>{})}
  $('bar').firstElementChild.style.width=me.st*100+'%';$('bat').firstElementChild.style.width=me.bat*100+'%';
  return black}
